@@ -1,44 +1,44 @@
 from dotenv import load_dotenv
-from langchain.agents import create_agent
-from langchain.tools import tool
-from langchain_core.messages import HumanMessage
 from langchain_openai import ChatOpenAI
-from tavily import TavilyClient
+
+from langchain_classic import hub
+from langchain_classic.agents import AgentExecutor
+from langchain_classic.agents.react.agent import create_react_agent 
+
+from langchain_core.tools import tool
+from langchain_tavily import TavilySearch
+
+
 
 
 load_dotenv()
-tavily=TavilyClient()
 
-
-@tool
-def search(query: str):
+def main():
+    tools = [TavilySearch()]
+    llm=ChatOpenAI(model='gpt-4')
+    react_prompt=hub.pull("hwchase17/react")
     
-    """
-    Tool that searches over Internet
+    agent=create_react_agent(
+          
+        llm=llm,
+        tools=tools,
+        prompt=react_prompt 
+    )
     
-    Args: query: The query to search for
+    agent_exceutor=AgentExecutor(agent=agent,tools=tools,verbose=True)
+    chain = agent_exceutor
     
-    Returns: 
-    The search result 
-    """
-    
-    print(f"Searching for {query}")
-    
-    return tavily.search(query=query)
-
-
-def main():    
-    llm=ChatOpenAI(model="gpt-4o")
-    tools=[search]
-    agent=create_agent(model=llm,tools=tools)
-    
-
-    result = agent.invoke({
-        "messages": [HumanMessage(content="Weather in Tokyo")]
-    })
+    result=chain.invoke(
         
-    print(result)
+        input={
+            "input":"Search of 3 job posting for an AI engiener in Linkedin posted with in 24hrs and give the link"
+        }
+    )
+
     
+    
+    print("Hello from langchain-course!")
+
 
 if __name__ == "__main__":
     main()
